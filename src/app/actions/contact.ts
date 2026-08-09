@@ -1,9 +1,10 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-
 export type ContactResult = { ok: boolean; error?: string };
+
+const TO = process.env.CONTACT_TO_EMAIL ?? "naveen.kancherla@shipsy.io";
+// Resend requires a verified domain; onboarding@resend.dev works out of the box for testing.
+const FROM = process.env.CONTACT_FROM_EMAIL ?? "Portfolio <onboarding@resend.dev>";
 
 export async function submitContact(formData: FormData): Promise<ContactResult> {
   const name = String(formData.get("name") ?? "").trim();
@@ -24,20 +25,30 @@ export async function submitContact(formData: FormData): Promise<ContactResult> 
     return { ok: false, error: "Message is too long." };
   }
 
-  if (!isSupabaseConfigured) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
     return {
       ok: false,
-      error:
-        "Messaging isn't connected yet. Please email me directly for now.",
+      error: "Messaging isn't connected yet. Please email me directly for now.",
     };
   }
 
   try {
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("messages")
-      .insert({ name, email, message });
-    if (error) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: FROM,
+        to: TO,
+        reply_to: email,
+        subject: `Portfolio contact from ${name}`,
+        text: `From: ${name} <${email}>\n\n${message}`,
+      }),
+    });
+    if (!res.ok) {
       return { ok: false, error: "Something went wrong. Please try again." };
     }
     return { ok: true };
