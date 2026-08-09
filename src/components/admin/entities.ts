@@ -8,6 +8,7 @@ export type FieldType =
   | "tags" // -> text[]
   | "list" // -> jsonb string[]
   | "image" // -> upload, stores public URL
+  | "images" // -> multi-upload, stores text[] of public URLs
   | "url";
 
 export type FieldDef = {
@@ -100,7 +101,7 @@ export const ENTITIES: Record<string, EntityConfig> = {
       { key: "tech_tags", label: "Tech tags", type: "tags", help: "Comma-separated.", colSpan: 2 },
       { key: "source_url", label: "Source URL", type: "url", colSpan: 1 },
       { key: "demo_url", label: "Demo URL", type: "url", colSpan: 1 },
-      { key: "image_url", label: "Screenshot", type: "image", uploadFolder: "projects", colSpan: 2 },
+      { key: "images", label: "Screenshots", type: "images", uploadFolder: "projects", colSpan: 2, help: "Upload one or more. Two or more show as a carousel on the site." },
       { key: "featured", label: "Featured", type: "boolean", help: "Show as a large card.", colSpan: 1 },
       SORT_FIELD,
     ],
@@ -188,6 +189,7 @@ export function emptyRecord(config: EntityConfig): Record<string, any> {
         break;
       case "tags":
       case "list":
+      case "images":
         rec[f.key] = [];
         break;
       default:

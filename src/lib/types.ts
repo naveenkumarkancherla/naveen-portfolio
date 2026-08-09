@@ -46,6 +46,7 @@ export type Project = {
   source_url: string | null;
   demo_url: string | null;
   image_url: string | null;
+  images?: string[]; // 0+ screenshots; >1 renders a carousel. image_url is the legacy single-image fallback.
   featured: boolean;
   sort_order: number;
 };

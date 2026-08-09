@@ -33,6 +33,23 @@ export function FieldInput({
     }
   }
 
+  async function handleFiles(files: File[]) {
+    setUploading(true);
+    try {
+      // ponytail: sequential upload — a handful of screenshots, parallelism not worth the noise.
+      const urls: string[] = [];
+      for (const file of files) {
+        urls.push(await uploadToStorage(file, field.uploadFolder ?? "misc"));
+      }
+      onChange([...(Array.isArray(value) ? value : []), ...urls]);
+      toast.success(`Uploaded ${urls.length} image${urls.length === 1 ? "" : "s"}`);
+    } catch (e: any) {
+      toast.error(e?.message ?? "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   switch (field.type) {
     case "textarea":
       return (
@@ -163,6 +180,64 @@ export function FieldInput({
           </div>
         </div>
       );
+
+    case "images": {
+      const urls: string[] = Array.isArray(value) ? value : [];
+      return (
+        <div className="flex flex-col gap-3">
+          {urls.length > 0 && (
+            <div className="flex flex-wrap gap-3">
+              {urls.map((url, i) => (
+                <div
+                  key={`${url}-${i}`}
+                  className="relative h-20 w-20 overflow-hidden rounded-xl border border-border bg-muted"
+                >
+                  <Image src={url} alt="" fill className="object-cover" sizes="80px" />
+                  <button
+                    type="button"
+                    onClick={() => onChange(urls.filter((_, j) => j !== i))}
+                    aria-label="Remove image"
+                    className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-background/80 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                if (files.length) handleFiles(files);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="btn-outline h-9 px-3 py-0 text-xs"
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…
+                </>
+              ) : (
+                <>
+                  <Upload className="h-3.5 w-3.5" /> Upload images
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      );
+    }
 
     case "url":
     case "text":

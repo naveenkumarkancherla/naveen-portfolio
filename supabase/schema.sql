@@ -71,10 +71,14 @@ create table if not exists public.projects (
   source_url  text,
   demo_url    text,
   image_url   text,
+  images      text[] not null default '{}',
   featured    boolean not null default false,
   sort_order  int not null default 0,
   updated_at  timestamptz not null default now()
 );
+
+-- Adds images[] to projects tables created before multi-image support.
+alter table public.projects add column if not exists images text[] not null default '{}';
 
 create table if not exists public.achievements (
   id          uuid primary key default gen_random_uuid(),
